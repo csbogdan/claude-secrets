@@ -1,0 +1,63 @@
+name: SecretdVault
+options:
+  deploymentTarget: {iOS: "26.0"}
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: 4BFSNKN668
+    CODE_SIGN_STYLE: Automatic
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+targets:
+  SecretdVault:
+    type: application
+    platform: iOS
+    sources: [SecretdVault]
+    info:
+      path: SecretdVault/Info.plist
+      properties:
+        CFBundleDisplayName: Vault
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        NSFaceIDUsageDescription: Vault uses Face ID to release the vault password stored on this iPhone.
+        NSAppTransportSecurity: {NSAllowsLocalNetworking: true}
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        LSRequiresIPhoneOS: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.cimpeanu.secrets
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"  # here, not in the project settings: xcodegen's target default is "1,2" and wins
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  SecretdVaultTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [SecretdVaultTests]
+    dependencies: [{target: SecretdVault}]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: org.cimpeanu.secrets.tests
+  SecretdVaultUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [SecretdVaultUITests]
+    dependencies: [{target: SecretdVault}]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: org.cimpeanu.secrets.uitests
+schemes:
+  SecretdVault:
+    build: {targets: {SecretdVault: all}}
+    run: {config: Debug}
+    test: {config: Debug, targets: [SecretdVaultTests]}
+    archive: {config: Release}
+  SecretdVaultUITests:
+    build: {targets: {SecretdVault: [test], SecretdVaultUITests: [test]}}
+    test: {config: Debug, targets: [SecretdVaultUITests]}
