@@ -195,6 +195,65 @@ launchctl bootout gui/$(id -u)/com.stefan.secretd    # on the OLD machine
 **If you only want to *use* the vault from another Mac**, you don't need any of this —
 leave the daemon on the mini and point a client at it (see *From another machine* above).
 
+## iPhone app
+
+`ios/` is a native SwiftUI client for the vault: search, show, copy, add, edit, delete and
+one-time codes. It talks to the daemon over HTTPS. No server address is compiled in.
+
+### 1. Give the daemon an HTTPS address
+
+The daemon speaks plain HTTP and the app refuses that, because the vault password goes
+with every request. Put TLS in front of it. With Tailscale on both the host and the phone,
+run this on the daemon's host:
+
+```sh
+lsof -nP -iTCP:7780 -sTCP:LISTEN      # must print nothing: the port has to be free
+tailscale serve status                # must not list 7780 already
+tailscale serve --bg --https=7780 http://127.0.0.1:7777
+curl https://<host>.<tailnet>.ts.net:7780/api/health
+```
+
+That is reachable from your tailnet only. Do not use `tailscale funnel`, which would put
+the vault on the public internet. Undo it with `tailscale serve --https=7780 off`.
+
+### 2. Build it
+
+You need a Mac with Xcode 27 or newer and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+The app runs on iPhones with iOS 26 or newer and has no third-party dependencies.
+
+```sh
+xcodebuild -version                   # "requires Xcode"? sudo xcode-select -s /Applications/Xcode.app
+sudo xcodebuild -runFirstLaunch       # once after installing or updating Xcode
+brew install xcodegen
+cd ios
+xcodegen                              # writes SecretdVault.xcodeproj, which is not in git
+xcodebuild -project SecretdVault.xcodeproj -scheme SecretdVault \
+  -destination 'generic/platform=iOS Simulator' build
+```
+
+### 3. Put it on your iPhone
+
+1. In `ios/project.yml` set `DEVELOPMENT_TEAM` to your Apple team ID, and
+   `PRODUCT_BUNDLE_IDENTIFIER` of the `SecretdVault` target to an ID of your own. Edit that
+   file rather than the Xcode project, which `xcodegen` overwrites, then run `xcodegen` again.
+2. `open SecretdVault.xcodeproj`, and sign in under Xcode > Settings if you have not yet.
+3. Connect the iPhone, turn on Settings > Privacy & Security > Developer Mode on it, pick
+   it as the run destination and press Run.
+
+For TestFlight, register the bundle ID in your Apple developer account, create the app in
+App Store Connect, raise `CURRENT_PROJECT_VERSION` in `project.yml` for every upload, run
+`xcodegen`, then use Product > Archive and Distribute App in Xcode.
+
+Keep `TARGETED_DEVICE_FAMILY: "1"` on the target, not in the project settings. XcodeGen's
+default for a target is iPhone and iPad and it wins over the project, and App Store Connect
+refuses a portrait-only app that also claims iPad.
+
+### 4. First launch
+
+Enter the server address from step 1 and the vault password, once. The password is kept in
+the iPhone Keychain, on that device only, behind Face ID. Settings can turn Face ID off or
+change the server.
+
 ## Claude Code
 
 The installer registers the MCP server. To do it by hand:
@@ -249,6 +308,7 @@ src/shared/    HTTP client with failover, local exec, credentials, Keychain
 src/cli/       the `secrets` command, including `replica-sync`
 src/mcp/       MCP stdio server
 src/ui/        single-page web UI
+ios/           iPhone app (SwiftUI), built with XcodeGen
 skills/        the secret-vault Claude skill
 ```
 
